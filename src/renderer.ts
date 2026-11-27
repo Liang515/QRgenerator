@@ -1,10 +1,9 @@
 // 海報繪製：預覽與匯出共用同一套邏輯，只差在 scale (像素倍率)
 
-import type { AppState } from './state';
-import type { QrResult } from './qr';
-import { wrapText } from './text';
-
 import type { PosterLogo } from './logo';
+import type { QrResult } from './qr';
+import type { AppState } from './state';
+import { wrapText } from './text';
 
 type QrOk = Extract<QrResult, { ok: true }>;
 

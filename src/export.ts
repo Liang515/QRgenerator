@@ -1,9 +1,9 @@
 // 匯出：在離屏 canvas 上以固定倍率重畫一次，輸出解析度不再受螢幕 devicePixelRatio 影響
 
-import type { AppState } from './state';
-import { encodeQr } from './qr';
 import { customLogoVersion, getLogo } from './logo';
+import { encodeQr } from './qr';
 import { drawPoster } from './renderer';
+import type { AppState } from './state';
 
 /** 匯出倍率：QR 280 時輸出寬度為 (280 + 120) × 3 = 1200px，足以印刷 */
 export const EXPORT_SCALE = 3;

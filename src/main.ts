@@ -1,15 +1,15 @@
 import './styles.css';
-import { $, type AppState, type LogoMode, readForm, writeForm, saveState, loadState, clearState } from './state';
-import { presets, DEFAULT_PRESET, LOGO_PRESET } from './presets';
-import { encodeQr } from './qr';
-import { getLogo, loadCustomLogo, hasCustomLogo, getCustomLogoColor } from './logo';
-import { paletteFromColor } from './palette';
-import { drawPoster } from './renderer';
 import { getContrastReport } from './contrast';
-import { EXPORT_SCALE, copyPng, downloadPng, canShareFiles, prepareShareFile, sharePng } from './export';
-import { showToast } from './ui/toast';
+import { canShareFiles, copyPng, downloadPng, EXPORT_SCALE, prepareShareFile, sharePng } from './export';
+import { getCustomLogoColor, getLogo, hasCustomLogo, loadCustomLogo } from './logo';
+import { paletteFromColor } from './palette';
+import { DEFAULT_PRESET, LOGO_PRESET, presets } from './presets';
+import { encodeQr } from './qr';
+import { drawPoster } from './renderer';
+import { $, type AppState, clearState, type LogoMode, loadState, readForm, saveState, writeForm } from './state';
 import { colorPickers, syncColorPickers } from './ui/colorPicker';
 import { initTheme } from './ui/theme';
+import { showToast } from './ui/toast';
 
 let logoMode: LogoMode = 'default';
 let activePreset: string | null = DEFAULT_PRESET;
@@ -70,7 +70,9 @@ function render(): void {
   const qr = encodeQr(s.url);
   $('previewArea').classList.toggle('has-error', !qr.ok);
   for (const action of ['download', 'copy', 'share', 'expand']) {
-    actionButtons(action).forEach((btn) => (btn.disabled = !qr.ok));
+    actionButtons(action).forEach((btn) => {
+      btn.disabled = !qr.ok;
+    });
   }
   $('clearUrlBtn').hidden = !s.url;
   $('clearDescBtn').hidden = !s.desc;
@@ -79,7 +81,13 @@ function render(): void {
     $('qrError').textContent = qr.reason;
     $('exportDimBadge').textContent = '—';
   } else {
-    posterSize = drawPoster($<HTMLCanvasElement>('mainCanvas'), s, qr, getLogo(s.logoMode), window.devicePixelRatio || 1);
+    posterSize = drawPoster(
+      $<HTMLCanvasElement>('mainCanvas'),
+      s,
+      qr,
+      getLogo(s.logoMode),
+      window.devicePixelRatio || 1,
+    );
     const outW = Math.round(posterSize.width * EXPORT_SCALE);
     const outH = Math.round(posterSize.height * EXPORT_SCALE);
     $('exportDimBadge').textContent = `${outW} × ${outH} px`;
@@ -268,7 +276,9 @@ function syncAdvanced(): void {
 
 function bindEvents(): void {
   initTheme($<HTMLButtonElement>('themeToggle'));
-  actionButtons('reset').forEach((btn) => btn.addEventListener('click', resetAll));
+  actionButtons('reset').forEach((btn) => {
+    btn.addEventListener('click', resetAll);
+  });
 
   // 步驟
   $('nextBtn').addEventListener('click', () => setStep(step + 1));
@@ -352,7 +362,7 @@ function bindEvents(): void {
     showToast(getCustomLogoColor() ? '已套用 LOGO，可在配色選「跟著 LOGO」' : '已套用自訂 LOGO');
   });
 
-  actionButtons('download').forEach((btn) =>
+  actionButtons('download').forEach((btn) => {
     btn.addEventListener('click', async () => {
       try {
         const { width, height } = await downloadPng(currentState());
@@ -361,10 +371,10 @@ function bindEvents(): void {
         console.error('下載失敗:', err);
         showToast('下載失敗，請重新整理頁面後再試一次', true);
       }
-    }),
-  );
+    });
+  });
 
-  actionButtons('copy').forEach((btn) =>
+  actionButtons('copy').forEach((btn) => {
     btn.addEventListener('click', () => {
       copyPng(currentState())
         .then(() => showToast('圖片已複製到剪貼簿'))
@@ -378,12 +388,14 @@ function bindEvents(): void {
             showToast('複製失敗，瀏覽器拒絕寫入剪貼簿，請改用下載', true);
           }
         });
-    }),
-  );
+    });
+  });
 
   // 放大試掃燈箱
   setupDialogLightDismiss();
-  actionButtons('expand').forEach((btn) => btn.addEventListener('click', openPreviewDialog));
+  actionButtons('expand').forEach((btn) => {
+    btn.addEventListener('click', openPreviewDialog);
+  });
   $('mainCanvas').addEventListener('click', openPreviewDialog);
   $('mainCanvas').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {

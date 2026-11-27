@@ -8,6 +8,7 @@ UI 改版 commit 為 `ef3ff30`。改版前的 Gemini 版已存成 commit `5eef30
 設計提案畫布：https://claude.ai/artifact/YUJpZqRD6AL8ZHhZrhGzWj（使用者選了：電腦版 A、手機版 B）
 
 ### 2026-11-27 追加：新 LOGO＋海報文字清空（`4986fbf`，已部署）
+
 - **LOGO 換成「掃描框＋箭頭」（提案 D5，墨黑底白線）**：提案頁 https://claude.ai/artifact/XvhPnvWiB5rfBF6GdhfJ3w（第三輪有 Q／R 字母融合版 F1–F4，使用者先選 D5）。
   - 同一組 24×24 路徑用在：`src/assets/logo-mark.svg`（圖示原檔）、`public/icons/favicon.svg`、`icon-180/192/512.png`（用 headless Chrome 從 logo-mark.svg 轉出）、頂列小圖示、`renderer.ts` 的預設 QR 中心標誌（`BADGE_PATH`，Path2D）。
   - `manifest.json` 的 theme／background 改為 #FFFFFF。
@@ -15,6 +16,7 @@ UI 改版 commit 為 `ef3ff30`。改版前的 Gemini 版已存成 commit `5eef30
 - 驗證：tsc、12 項測試、build 通過；截圖確認圖示與中心標誌。headless Chrome 的 BarcodeDetector 沒跑出結果，**新中心標誌尚未用手機實際掃描確認**（覆蓋面積與舊標誌相同）。
 
 ### 已完成與已驗證
+
 1. **電腦版（≥ 851px）＝ Inspector 工作室**：頂列（重設、深淺色、複製圖片、下載 PNG）＋中間點陣預覽（左下「放大試掃」、右下對比與輸出尺寸）＋右側 360px 面板（內容／配色／自訂顏色／版面／中心 LOGO）。
 2. **手機版（≤ 850px）＝ 三步驟**：1 內容 → 2 外觀 → 3 匯出。
    - 頂列有返回鍵、步驟名稱與三段進度條。
@@ -37,10 +39,12 @@ UI 改版 commit 為 `ef3ff30`。改版前的 Gemini 版已存成 commit `5eef30
 ## 變更檔案 (Modified Files)
 
 `4986fbf`：
+
 - `index.html`（頂列圖示、「不加文字」按鈕）、`src/main.ts`、`src/styles.css`、`src/renderer.ts`（`BADGE_PATH`）
 - `src/assets/logo-mark.svg`、`public/icons/favicon.svg`、`public/icons/icon-180|192|512.png`、`public/manifest.json`
 
 `ef3ff30`（UI 改版）：
+
 - `index.html`（body 重寫）、`src/styles.css`（重寫）、`src/main.ts`
 - `src/palette.ts`、`src/palette.test.ts`（新增）
 - `src/presets.ts`、`src/logo.ts`、`src/renderer.ts`、`src/ui/theme.ts`
@@ -55,4 +59,4 @@ UI 改版 commit 為 `ef3ff30`。改版前的 Gemini 版已存成 commit `5eef30
    - 分享按鈕
 2. 用手機掃預設海報，確認新中心標誌（掃描框＋箭頭）不影響辨識；iOS 主畫面圖示有快取，需刪掉重加才會換新。
 3. 使用者「先用 D5」，之後可能改成 F1（掃描框本身是 Q＋箭頭尾巴、框內 R），路徑在提案頁原始碼裡。要換時改同一組路徑：`logo-mark.svg`、`favicon.svg`、`index.html` 頂列、`renderer.ts` 的 `BADGE_PATH`，再用 headless Chrome 從 `logo-mark.svg` 重轉三個 PNG（`--force-device-scale-factor=1 --window-size=N,N`）。
-4. 專案目前沒有 linter／formatter，需要的話可加 Biome。
+4. （已完成，尚未 commit）已加 Biome 2.6.9：`npm run lint` 檢查、`npm run format` 自動修正。設定在 `biome.json`，只管 `src/`、根目錄 `.ts`／`.json`；關掉 noNonNullAssertion、noImportantStyles、noDescendingSpecificity；CSS 不自動排版（使用者要保留原本的緊湊寫法），但仍做 lint。

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from './contrast';
-import { LOGO_PALETTE_MIN_CONTRAST, NEUTRAL_PALETTE, dominantColor, hexToOklch, paletteFromColor } from './palette';
+import { dominantColor, hexToOklch, LOGO_PALETTE_MIN_CONTRAST, NEUTRAL_PALETTE, paletteFromColor } from './palette';
 
 /** 產生 n 個同色像素的 RGBA 陣列 */
 function pixels(hex: string, n: number, alpha = 255): number[] {
