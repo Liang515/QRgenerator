@@ -59,4 +59,4 @@ UI 改版 commit 為 `ef3ff30`。改版前的 Gemini 版已存成 commit `5eef30
    - 分享按鈕
 2. 用手機掃預設海報，確認新中心標誌（掃描框＋箭頭）不影響辨識；iOS 主畫面圖示有快取，需刪掉重加才會換新。
 3. 使用者「先用 D5」，之後可能改成 F1（掃描框本身是 Q＋箭頭尾巴、框內 R），路徑在提案頁原始碼裡。要換時改同一組路徑：`logo-mark.svg`、`favicon.svg`、`index.html` 頂列、`renderer.ts` 的 `BADGE_PATH`，再用 headless Chrome 從 `logo-mark.svg` 重轉三個 PNG（`--force-device-scale-factor=1 --window-size=N,N`）。
-4. （已完成，尚未 commit）已加 Biome 2.6.9：`npm run lint` 檢查、`npm run format` 自動修正。設定在 `biome.json`，只管 `src/`、根目錄 `.ts`／`.json`；關掉 noNonNullAssertion、noImportantStyles、noDescendingSpecificity；CSS 不自動排版（使用者要保留原本的緊湊寫法），但仍做 lint。
+4. （已完成，`cf1def0`）已加 Biome 2.6.9：`npm run lint` 檢查、`npm run format` 自動修正。設定在 `biome.json`，只管 `src/`、根目錄 `.ts`／`.json`；關掉 noNonNullAssertion、noImportantStyles、noDescendingSpecificity；CSS 不自動排版（使用者要保留原本的緊湊寫法），但仍做 lint。
