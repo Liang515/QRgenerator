@@ -35,8 +35,15 @@ function rasterizeQr(qr: QrOk, dark: string, light: string): HTMLCanvasElement {
   return c;
 }
 
+// 掃描框＋箭頭，與 src/assets/logo-mark.svg 同一組 24×24 路徑
+const BADGE_PATH = new Path2D(
+  'M3.5 8.5V6a2.5 2.5 0 0 1 2.5-2.5h2.5M15.5 3.5H18A2.5 2.5 0 0 1 20.5 6v2.5' +
+    'M20.5 15.5V18a2.5 2.5 0 0 1-2.5 2.5h-2.5M8.5 20.5H6A2.5 2.5 0 0 1 3.5 18v-2.5' +
+    'M9 15l6-6M10 9h5v5',
+);
+
 /**
- * 內建標誌：碼點色底 + 三個白色定位框 + 2×2 碼點，座標取自原本 256×256 的 logo-badge.svg。
+ * 內建標誌：碼點色底 + 白色掃描框與箭頭。
  * 底色跟著碼點色，換配色時標誌不會變成畫面上唯一的飽和色塊。
  */
 function drawBadge(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string): void {
@@ -44,28 +51,16 @@ function drawBadge(ctx: CanvasRenderingContext2D, x: number, y: number, size: nu
   ctx.fillRect(x, y, size, size);
 
   ctx.save();
-  // 原圖在中心放大 1.1 倍
-  const k = (size / 256) * 1.1;
+  // 標誌占底板 72%
+  const k = (size * 0.72) / 24;
   ctx.translate(x + size / 2, y + size / 2);
   ctx.scale(k, k);
-  ctx.translate(-128, -128);
+  ctx.translate(-12, -12);
   ctx.strokeStyle = '#FFFFFF';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.lineWidth = 14.5;
-  for (const [fx, fy] of [[51, 51], [143, 51], [51, 143]]) {
-    ctx.beginPath();
-    ctx.roundRect(fx, fy, 62, 62, 15);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.roundRect(fx + 18, fy + 18, 26, 26, 7);
-    ctx.fill();
-  }
-  for (const [mx, my, alpha] of [[136, 136, 1], [180, 136, 0.55], [136, 180, 0.55], [180, 180, 1]]) {
-    ctx.globalAlpha = alpha;
-    ctx.beginPath();
-    ctx.roundRect(mx, my, 32, 32, 8);
-    ctx.fill();
-  }
+  ctx.lineWidth = 2.8;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke(BADGE_PATH);
   ctx.restore();
 }
 

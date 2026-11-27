@@ -73,6 +73,7 @@ function render(): void {
     actionButtons(action).forEach((btn) => (btn.disabled = !qr.ok));
   }
   $('clearUrlBtn').hidden = !s.url;
+  $('clearDescBtn').hidden = !s.desc;
 
   if (!qr.ok) {
     $('qrError').textContent = qr.reason;
@@ -281,7 +282,11 @@ function bindEvents(): void {
   for (const id of ['urlInput', 'descInput']) {
     $(id).addEventListener('input', debouncedRender);
   }
-  document.querySelectorAll<HTMLButtonElement>('.desc-chips .chip').forEach((chip) => {
+  $('clearDescBtn').addEventListener('click', () => {
+    $<HTMLTextAreaElement>('descInput').value = '';
+    render();
+  });
+  document.querySelectorAll<HTMLButtonElement>('.desc-chips .chip:not(.chip-clear)').forEach((chip) => {
     chip.addEventListener('click', () => {
       $<HTMLTextAreaElement>('descInput').value = chip.textContent ?? '';
       render();

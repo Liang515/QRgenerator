@@ -345,6 +345,8 @@ textarea:focus { outline: none; border-color: var(--primary); }
     color: var(--muted);
 }
 
+.chip-clear { display: inline-flex; align-items: center; gap: 4px; border-style: dashed; }
+
 /* 配色選項：電腦版 5 格方塊，手機版改為列表 (見下方 media query) */
 .preset-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .preset {

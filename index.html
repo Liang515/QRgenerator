@@ -50,7 +50,7 @@
     <header class="topbar">
         <div class="brand">
             <span class="brand-mark" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="1.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="1.5" width="5" height="5" rx="1.2"/><rect x="1.5" y="9.5" width="5" height="5" rx="1.2"/><rect x="10" y="10" width="2" height="2" fill="currentColor" stroke="none"/><rect x="12.5" y="12.5" width="2" height="2" fill="currentColor" stroke="none"/></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5V6a2.5 2.5 0 0 1 2.5-2.5h2.5M15.5 3.5H18A2.5 2.5 0 0 1 20.5 6v2.5M20.5 15.5V18a2.5 2.5 0 0 1-2.5 2.5h-2.5M8.5 20.5H6A2.5 2.5 0 0 1 3.5 18v-2.5"/><path d="M9 15l6-6M10 9h5v5"/></svg>
             </span>
             <h1>QR Gen Studio</h1>
         </div>
@@ -130,6 +130,10 @@
                 <label for="descInput">海報文字</label>
                 <textarea id="descInput" rows="2" placeholder="顯示在 QR Code 下方的說明">請掃描進入官方網站</textarea>
                 <div class="desc-chips" aria-label="常用文字">
+                    <button type="button" class="chip chip-clear" id="clearDescBtn">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                        不加文字
+                    </button>
                     <button type="button" class="chip">請掃描進入官方網站</button>
                     <button type="button" class="chip">掃碼加入 LINE 好友</button>
                     <button type="button" class="chip">掃碼看菜單</button>

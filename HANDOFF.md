@@ -5,6 +5,13 @@
 2026-11-27：UI 改版完成，已 commit（`ef3ff30`）並推上 main，Vercel 自動部署成功（https://q-rgenerator-psi.vercel.app 已確認是新版）。改版前的 Gemini 版已存成 commit `5eef30b`，可用 `git diff 5eef30b` 看本次全部改動。
 設計提案畫布：https://claude.ai/artifact/YUJpZqRD6AL8ZHhZrhGzWj（使用者選了：電腦版 A、手機版 B）
 
+### 2026-11-27 追加：新 LOGO＋海報文字清空（尚未 commit）
+- **LOGO 換成「掃描框＋箭頭」（提案 D5，墨黑底白線）**：提案頁 https://claude.ai/artifact/XvhPnvWiB5rfBF6GdhfJ3w（第三輪有 Q／R 字母融合版 F1–F4，使用者先選 D5）。
+  - 同一組 24×24 路徑用在：`src/assets/logo-mark.svg`（圖示原檔）、`public/icons/favicon.svg`、`icon-180/192/512.png`（用 headless Chrome 從 logo-mark.svg 轉出）、頂列小圖示、`renderer.ts` 的預設 QR 中心標誌（`BADGE_PATH`，Path2D）。
+  - `manifest.json` 的 theme／background 改為 #FFFFFF。
+- **海報文字「✕ 不加文字」**：在快捷文字最前面，文字空白時自動隱藏；清空後海報只剩 QR（1200×1200）。
+- 驗證：tsc、12 項測試、build 通過；截圖確認圖示與中心標誌。headless Chrome 的 BarcodeDetector 沒跑出結果，**新中心標誌尚未用手機實際掃描確認**（覆蓋面積與舊標誌相同）。
+
 ### 已完成與已驗證
 1. **電腦版（≥ 851px）＝ Inspector 工作室**：頂列（重設、深淺色、複製圖片、下載 PNG）＋中間點陣預覽（左下「放大試掃」、右下對比與輸出尺寸）＋右側 360px 面板（內容／配色／自訂顏色／版面／中心 LOGO）。
 2. **手機版（≤ 850px）＝ 三步驟**：1 內容 → 2 外觀 → 3 匯出。
@@ -39,5 +46,5 @@
    - 第 2 步預覽固定在頂部時的位置（`--topbar-h`）
    - 鍵盤彈出時的畫面
    - 分享按鈕
-2. PWA 圖示與 favicon（`public/icons/*`、`src/assets/logo-mark.svg`）仍是藍色漸層，可考慮改成墨黑版，與新介面一致。
+2. 用手機掃預設海報，確認新中心標誌（掃描框＋箭頭）不影響辨識；iOS 主畫面圖示有快取，需刪掉重加才會換新。
 3. 專案目前沒有 linter／formatter，需要的話可加 Biome。
