@@ -3,7 +3,7 @@
 const STORAGE_KEY = 'color-scheme';
 const THEME_COLORS = {
   light: '#FFFFFF',
-  dark: '#0F141D',
+  dark: '#141416',
 } as const;
 
 type ExplicitScheme = 'light' | 'dark';
