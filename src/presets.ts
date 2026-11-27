@@ -1,4 +1,4 @@
-// 配色預設：QR 本體一律「淺底深碼」且對比 ≥ 3:1，確保各種掃描器都讀得到
+// 配色預設：QR 本體一律「淺底深碼」且對比 ≥ 3:1，6 組設計在手機／電腦皆為對稱 3×2 網格
 
 export interface Preset {
   name: string;
@@ -10,37 +10,43 @@ export interface Preset {
 
 export const presets: Record<string, Preset> = {
   classic: {
-    name: 'QR Gen 經典',
+    name: '暖白經典',
     canvasBg: '#FAF8F5',
-    text: '#2D3A44',
-    qrDark: '#2D3A44',
+    text: '#1E293B',
+    qrDark: '#1E293B',
     qrLight: '#FAF8F5',
   },
   ocean: {
     name: '品牌海洋藍',
-    canvasBg: '#F3F8FD',
+    canvasBg: '#F0F7FF',
     text: '#1E3A5F',
-    qrDark: '#1E4E8C',
+    qrDark: '#1D4ED8',
+    qrLight: '#FFFFFF',
+  },
+  mono: {
+    name: '極簡純黑',
+    canvasBg: '#FFFFFF',
+    text: '#0F172A',
+    qrDark: '#0F172A',
     qrLight: '#FFFFFF',
   },
   mint: {
     name: '翡翠薄荷',
-    canvasBg: '#FAF8F5',
-    text: '#2D3A44',
-    qrDark: '#3F7F66',
-    qrLight: '#FAF8F5',
+    canvasBg: '#F4FBF7',
+    text: '#1B4332',
+    qrDark: '#2D6A4F',
+    qrLight: '#FFFFFF',
   },
   forest: {
     name: '森林暗奢',
-    canvasBg: '#2D3A44',
-    text: '#FAF7F2',
-    qrDark: '#3F7F66',
-    qrLight: '#FAF7F2',
+    canvasBg: '#1E293B',
+    text: '#F8FAFC',
+    qrDark: '#2D6A4F',
+    qrLight: '#F8FAFC',
   },
   luxe: {
-    // 舊版是黑底金碼 (反色)，改為黑色海報上放米白 QR 卡片、金棕色碼點
     name: '香檳摩登',
-    canvasBg: '#1A1A1A',
+    canvasBg: '#171717',
     text: '#F7F5F0',
     qrDark: '#8A6D3B',
     qrLight: '#F7F5F0',

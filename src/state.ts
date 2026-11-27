@@ -84,3 +84,11 @@ export function loadState(): Partial<AppState> | null {
     return null;
   }
 }
+
+export function clearState(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // 忽略儲存空間受限錯誤
+  }
+}

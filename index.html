@@ -4,11 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>QR Gen Studio - QR Code 產生器</title>
-    <!-- 狀態列背後的顏色：與手機版標題列同為白色 -->
+    <!-- 宣告支援淺色與深色模式，並在渲染前同步使用者覆寫值以防止 FOUC -->
+    <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#FFFFFF">
+    <script>
+      try {
+        var savedScheme = localStorage.getItem('color-scheme');
+        if (savedScheme === 'light' || savedScheme === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+        }
+        var isDark = savedScheme === 'dark' || (!savedScheme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.querySelector('meta[name="theme-color"]').content = isDark ? '#0F141D' : '#FFFFFF';
+      } catch (e) {}
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="QR Gen">
     <link rel="apple-touch-icon" href="./icons/icon-180.png">
+    <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
     <link rel="icon" type="image/png" href="./icons/icon-192.png">
     <link rel="manifest" href="./manifest.json">
 
@@ -22,205 +34,271 @@
 <!-- iOS 26 從主畫面開啟時，會在畫面頂端與底端約 40pt 疊一層霧化（scroll edge effect），
      沒有 meta 能關。WebKit 只在邊緣有「固定、全寬、高於 10px、單一底色」的元素時不加霧化，
      改把該顏色延伸進系統區域。這兩條就是那個元素：background-clip:text 又沒有文字，所以看不見。
-     用 inline style 是為了第一個畫面就生效 (做法取自 typhoon-cast)。 -->
-<div class="edge-band" aria-hidden="true" style="position:fixed;top:0;left:0;right:0;height:12px;background-color:#ffffff;-webkit-background-clip:text;background-clip:text;pointer-events:none;z-index:2147483647"></div>
-<div class="edge-band" aria-hidden="true" style="position:fixed;bottom:0;left:0;right:0;height:12px;background-color:#ffffff;-webkit-background-clip:text;background-clip:text;pointer-events:none;z-index:2147483647"></div>
-<!-- 狀態列後方的白底：往下捲時內容躲在它後面，不會透到時間與電量底下 (瀏覽器分頁中高度為 0) -->
+     用 inline style 是為了第一個畫面就生效 (做法取自 typhoon-cast)，並由 theme.ts 依深淺模式同步顏色。 -->
+<div class="edge-band" data-edge-band aria-hidden="true" style="position:fixed;top:0;left:0;right:0;height:12px;background-color:#ffffff;-webkit-background-clip:text;background-clip:text;pointer-events:none;z-index:2147483647"></div>
+<div class="edge-band" data-edge-band aria-hidden="true" style="position:fixed;bottom:0;left:0;right:0;height:12px;background-color:#ffffff;-webkit-background-clip:text;background-clip:text;pointer-events:none;z-index:2147483647"></div>
+<!-- 狀態列後方的底色遮罩：往下捲時內容躲在它後面，不會透到時間與電量底下 (瀏覽器分頁中高度為 0) -->
 <div class="status-shield" aria-hidden="true"></div>
 
 <div class="toast" id="toastBox" role="status" aria-live="polite">
-    <span id="toastIcon">✨</span>
+    <span id="toastIcon" aria-hidden="true"></span>
     <span id="toastText"></span>
 </div>
 
 <div class="app-container">
-    <!-- 左側設定控制面板 -->
-    <div class="controls">
+    <!-- 左側 Studio 控制面板 -->
+    <aside class="controls" aria-label="QR Code 設定">
         <!-- 頂部 Header -->
         <header class="app-header">
-            <img id="headerLogo" alt="QR Gen Studio Logo">
-            <div>
-                <h2>QR Gen Studio</h2>
-                <p class="subtitle">輸入網址，產生可下載的 QR Code 圖片</p>
+            <div class="brand-lockup">
+                <img id="headerLogo" class="brand-logo" alt="QR Gen Studio Logo" width="40" height="40">
+                <div class="brand-text">
+                    <h1>QR Gen Studio</h1>
+                    <p class="subtitle">快速製作高解析 QR Code 海報</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button type="button" class="header-icon-btn" id="resetBtn" title="重設所有設定" aria-label="重設所有設定">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                </button>
+                <button type="button" class="header-icon-btn theme-toggle" id="themeToggle" title="切換淺色／深色模式">
+                    <span class="theme-option-to-dark">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                        <span class="sr-only">切換為深色模式</span>
+                    </span>
+                    <span class="theme-option-to-light">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                        <span class="sr-only">切換為淺色模式</span>
+                    </span>
+                </button>
             </div>
         </header>
 
-        <!-- 設定分頁 -->
-        <div class="tabs" role="tablist" aria-label="設定">
-            <button type="button" class="tab-btn" role="tab" id="tab-content" data-tab="content" aria-controls="panel-content" aria-selected="true">內容</button>
-            <button type="button" class="tab-btn" role="tab" id="tab-style" data-tab="style" aria-controls="panel-style" aria-selected="false">配色</button>
-            <button type="button" class="tab-btn" role="tab" id="tab-size" data-tab="size" aria-controls="panel-size" aria-selected="false">尺寸</button>
-            <button type="button" class="tab-btn" role="tab" id="tab-logo" data-tab="logo" aria-controls="panel-logo" aria-selected="false">LOGO</button>
+        <!-- 設定分頁 (手機版顯示) -->
+        <div class="tabs" role="tablist" aria-label="設定分類">
+            <button type="button" class="tab-btn" role="tab" id="tab-content" data-tab="content" aria-controls="panel-content" aria-selected="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                <span>內容</span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" id="tab-style" data-tab="style" aria-controls="panel-style" aria-selected="false">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+                <span>配色</span>
+                <span class="tab-warn-dot" id="styleWarnDot" hidden aria-label="配色有可讀性警告"></span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" id="tab-size" data-tab="size" aria-controls="panel-size" aria-selected="false">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 3 21"/><path d="M21 8V3h-5"/><path d="M3 16v5h5"/></svg>
+                <span>尺寸</span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" id="tab-logo" data-tab="logo" aria-controls="panel-logo" aria-selected="false">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                <span>LOGO</span>
+            </button>
         </div>
 
-        <section class="panel is-active" id="panel-content" role="tabpanel" aria-labelledby="tab-content">
-            <h3 class="panel-title">內容</h3>
-            <div class="input-group">
-                <label for="urlInput">目標網址 (URL) 或文字</label>
-                <div class="input-with-actions">
-                    <input type="text" id="urlInput" value="https://q-rgenerator-psi.vercel.app" placeholder="https://yourdomain.com" inputmode="url" autocomplete="url" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
-                    <div class="input-actions">
-                        <button type="button" class="icon-btn" id="pasteBtn" hidden>貼上</button>
-                        <button type="button" class="icon-btn subtle" id="clearUrlBtn" aria-label="清除網址">✕</button>
-                    </div>
-                </div>
-            </div>
-            <div class="input-group">
-                <label for="descInput">底部描述文字</label>
-                <textarea id="descInput" rows="2" placeholder="輸入要顯示在下方的宣傳文字">請掃描進入官方網站</textarea>
-                <span class="field-hint">可按 Enter 手動換行</span>
-            </div>
-        </section>
-
-        <section class="panel" id="panel-style" role="tabpanel" aria-labelledby="tab-style">
-            <h3 class="panel-title">配色</h3>
-            <!-- 快速預設組合 (由 presets.ts 產生) -->
-            <div class="input-group">
-                <label>配色預設</label>
-                <div class="preset-grid" id="presetGrid"></div>
-            </div>
-
-            <!-- 自訂條碼色彩 -->
-            <div class="input-group">
-                <label>條碼色彩配置</label>
-                <div class="color-row">
-                    <div class="color-item">
-                        <label class="sub-label" for="qrColorDark">條碼前景色 (Dark)</label>
-                        <div class="color-picker-wrapper">
-                            <div class="color-preview-block" id="qrDarkPreview"></div>
-                            <span class="color-hex-text" id="qrDarkHex"></span>
-                            <input type="color" id="qrColorDark" value="#2D3A44">
-                        </div>
-                    </div>
-                    <div class="color-item">
-                        <label class="sub-label" for="qrColorLight">條碼背景色 (Light)</label>
-                        <div class="color-picker-wrapper">
-                            <div class="color-preview-block" id="qrLightPreview"></div>
-                            <span class="color-hex-text" id="qrLightHex"></span>
-                            <input type="color" id="qrColorLight" value="#FAF8F5">
+        <div class="controls-scroll">
+            <section class="panel is-active" id="panel-content" role="tabpanel" aria-labelledby="tab-content">
+                <h2 class="panel-title">內容</h2>
+                <div class="input-group">
+                    <label for="urlInput">目標網址 (URL) 或文字</label>
+                    <div class="input-with-actions">
+                        <input type="text" id="urlInput" value="https://q-rgenerator-psi.vercel.app" placeholder="https://yourdomain.com" inputmode="url" autocomplete="url" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+                        <div class="input-actions">
+                            <button type="button" class="icon-btn" id="pasteBtn" hidden>貼上</button>
+                            <button type="button" class="icon-btn subtle" id="clearUrlBtn" aria-label="清除網址">✕</button>
                         </div>
                     </div>
                 </div>
-                <div class="contrast-warning" id="contrastWarning" role="alert"></div>
-            </div>
+                <div class="input-group">
+                    <label for="descInput">底部描述文字</label>
+                    <textarea id="descInput" rows="2" placeholder="輸入要顯示在下方的說明文字">請掃描進入官方網站</textarea>
+                    <span class="field-hint">支援中英文自動換行，可按 Enter 手動換行</span>
+                </div>
+            </section>
 
-            <!-- 自訂畫布色彩 -->
-            <div class="input-group">
-                <label>整體畫布色彩</label>
-                <div class="color-row">
-                    <div class="color-item">
-                        <label class="sub-label" for="textColor">文字顏色 (Text)</label>
-                        <div class="color-picker-wrapper">
-                            <div class="color-preview-block" id="textColPreview"></div>
-                            <span class="color-hex-text" id="textColHex"></span>
-                            <input type="color" id="textColor" value="#2D3A44">
+            <section class="panel" id="panel-style" role="tabpanel" aria-labelledby="tab-style">
+                <h2 class="panel-title">配色</h2>
+                <!-- 快速預設組合 (由 presets.ts 產生 6 組 3×2) -->
+                <div class="input-group">
+                    <span class="group-label">快速預設</span>
+                    <div class="preset-grid" id="presetGrid"></div>
+                </div>
+
+                <!-- 自訂條碼色彩 -->
+                <div class="input-group">
+                    <span class="group-label">條碼色彩</span>
+                    <div class="color-row">
+                        <div class="color-item">
+                            <label class="sub-label" for="qrColorDark">條碼前景</label>
+                            <div class="color-picker-wrapper">
+                                <div class="color-preview-block" id="qrDarkPreview"></div>
+                                <span class="color-hex-text" id="qrDarkHex"></span>
+                                <input type="color" id="qrColorDark" value="#1E293B">
+                            </div>
+                        </div>
+                        <div class="color-item">
+                            <label class="sub-label" for="qrColorLight">條碼背景</label>
+                            <div class="color-picker-wrapper">
+                                <div class="color-preview-block" id="qrLightPreview"></div>
+                                <span class="color-hex-text" id="qrLightHex"></span>
+                                <input type="color" id="qrColorLight" value="#FAF8F5">
+                            </div>
                         </div>
                     </div>
-                    <div class="color-item">
-                        <label class="sub-label" for="bgColor">海報背景色 (Canvas)</label>
-                        <div class="color-picker-wrapper">
-                            <div class="color-preview-block" id="bgColPreview"></div>
-                            <span class="color-hex-text" id="bgColHex"></span>
-                            <input type="color" id="bgColor" value="#FAF8F5">
+                    <div class="contrast-warning" id="contrastWarning" role="alert">
+                        <span class="contrast-warning-text" id="contrastWarningText"></span>
+                        <button type="button" class="swap-colors-btn" id="swapQrColorsBtn" hidden>一鍵對調前景／背景</button>
+                    </div>
+                </div>
+
+                <!-- 自訂畫布色彩 -->
+                <div class="input-group">
+                    <span class="group-label">海報畫布</span>
+                    <div class="color-row">
+                        <div class="color-item">
+                            <label class="sub-label" for="textColor">文字顏色</label>
+                            <div class="color-picker-wrapper">
+                                <div class="color-preview-block" id="textColPreview"></div>
+                                <span class="color-hex-text" id="textColHex"></span>
+                                <input type="color" id="textColor" value="#1E293B">
+                            </div>
+                        </div>
+                        <div class="color-item">
+                            <label class="sub-label" for="bgColor">海報背景</label>
+                            <div class="color-picker-wrapper">
+                                <div class="color-preview-block" id="bgColPreview"></div>
+                                <span class="color-hex-text" id="bgColHex"></span>
+                                <input type="color" id="bgColor" value="#FAF8F5">
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        </section>
+            </section>
 
-        <section class="panel" id="panel-size" role="tabpanel" aria-labelledby="tab-size">
-            <h3 class="panel-title">尺寸與版面</h3>
-            <div class="input-group">
-                <label for="qrSlider">QR Code 大小 <span id="qrVal">280</span></label>
-                <input type="range" id="qrSlider" min="180" max="500" value="280">
-            </div>
-            <div class="input-group">
-                <label for="fontSlider">描述文字大小 <span id="fontVal">22</span></label>
-                <input type="range" id="fontSlider" min="14" max="50" value="22">
-            </div>
-            <div class="input-group">
-                <label for="gapSlider">條碼文字垂直間隔 <span id="gapVal">25</span></label>
-                <input type="range" id="gapSlider" min="10" max="80" value="25">
-            </div>
-        </section>
-
-        <section class="panel" id="panel-logo" role="tabpanel" aria-labelledby="tab-logo">
-            <h3 class="panel-title">中心 LOGO</h3>
-            <div class="input-group">
-                <label>標誌展示模式</label>
-                <div class="logo-mode-grid" role="radiogroup" aria-label="標誌展示模式">
-                    <button type="button" class="logo-mode-btn" data-mode="default" role="radio">預設 LOGO</button>
-                    <button type="button" class="logo-mode-btn" data-mode="custom" role="radio">自訂圖片</button>
-                    <button type="button" class="logo-mode-btn" data-mode="none" role="radio">不使用</button>
+            <section class="panel" id="panel-size" role="tabpanel" aria-labelledby="tab-size">
+                <h2 class="panel-title">尺寸與版面</h2>
+                <div class="input-group">
+                    <label for="qrSlider">QR Code 大小 <span class="value-pill" id="qrVal">280</span></label>
+                    <input type="range" id="qrSlider" min="180" max="500" value="280">
                 </div>
-            </div>
+                <div class="input-group">
+                    <label for="fontSlider">描述文字大小 <span class="value-pill" id="fontVal">22</span></label>
+                    <input type="range" id="fontSlider" min="14" max="50" value="22">
+                </div>
+                <div class="input-group">
+                    <label for="gapSlider">條碼文字間隔 <span class="value-pill" id="gapVal">25</span></label>
+                    <input type="range" id="gapSlider" min="10" max="80" value="25">
+                </div>
+            </section>
 
-            <!-- 上傳區 (custom 模式才顯示) -->
-            <div class="input-group" id="uploadGroup" hidden>
-                <label for="logoInput">上傳中心 LOGO</label>
-                <div class="file-upload-wrapper">
-                    <input type="file" id="logoInput" accept="image/*">
-                    <div class="file-upload-text">
-                        <span id="uploadStatusMain">拖放圖片至此或 <b>點擊瀏覽</b></span><br>
-                        <span id="uploadStatusSub" style="font-size:11px; opacity:0.7;">支援 PNG, JPG, SVG</span>
+            <section class="panel" id="panel-logo" role="tabpanel" aria-labelledby="tab-logo">
+                <h2 class="panel-title">中心 LOGO</h2>
+                <div class="input-group">
+                    <span class="group-label">顯示模式</span>
+                    <div class="logo-mode-grid" role="radiogroup" aria-label="標誌展示模式">
+                        <button type="button" class="logo-mode-btn" data-mode="default" role="radio" aria-checked="true">預設標誌</button>
+                        <button type="button" class="logo-mode-btn" data-mode="custom" role="radio" aria-checked="false">自訂圖片</button>
+                        <button type="button" class="logo-mode-btn" data-mode="none" role="radio" aria-checked="false">不使用</button>
                     </div>
                 </div>
-            </div>
 
-            <div class="input-group logo-option">
-                <label for="logoSlider">Logo 大小比例 <span id="logoVal">22%</span></label>
-                <input type="range" id="logoSlider" min="15" max="30" value="22">
-            </div>
-            <div class="input-group logo-option">
-                <label for="logoRadiusSlider">Logo 圓角弧度 <span id="logoRadiusVal">14</span></label>
-                <input type="range" id="logoRadiusSlider" min="0" max="25" value="14">
-            </div>
-            <div class="input-group logo-option">
-                <label for="logoZoomSlider">Logo 縮放裁剪 <span id="logoZoomVal">1.00x</span></label>
-                <input type="range" id="logoZoomSlider" min="1.0" max="1.5" step="0.05" value="1.00">
-            </div>
-        </section>
+                <!-- 上傳區 (custom 模式才顯示) -->
+                <div class="input-group" id="uploadGroup" hidden>
+                    <label for="logoInput">上傳中心圖片</label>
+                    <div class="file-upload-wrapper" id="uploadDropzone">
+                        <input type="file" id="logoInput" accept="image/*">
+                        <div class="file-upload-text">
+                            <span id="uploadStatusMain">拖放圖片至此或 <b>點擊瀏覽</b></span>
+                            <span id="uploadStatusSub" class="upload-sub">支援 PNG、JPG、SVG</span>
+                        </div>
+                    </div>
+                </div>
 
-        <!-- 操作按鈕列 -->
+                <div class="input-group logo-option">
+                    <label for="logoSlider">大小比例 <span class="value-pill" id="logoVal">22%</span></label>
+                    <input type="range" id="logoSlider" min="15" max="30" value="22">
+                </div>
+                <div class="input-group logo-option">
+                    <label for="logoRadiusSlider">圓角弧度 <span class="value-pill" id="logoRadiusVal">14</span></label>
+                    <input type="range" id="logoRadiusSlider" min="0" max="25" value="14">
+                </div>
+                <div class="input-group logo-option">
+                    <label for="logoZoomSlider">縮放裁切 <span class="value-pill" id="logoZoomVal">1.00x</span></label>
+                    <input type="range" id="logoZoomSlider" min="1.0" max="1.5" step="0.05" value="1.00">
+                </div>
+            </section>
+        </div>
+
+        <!-- 底部操作按鈕列 -->
         <div class="action-row" id="actionRow">
             <button type="button" class="btn-share" id="shareBtn" hidden>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>
-                分享
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                <span>分享</span>
             </button>
             <button type="button" class="btn-down" id="downloadBtn">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                下載
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span class="label-desktop">下載 PNG</span>
+                <span class="label-mobile">下載</span>
             </button>
             <button type="button" class="btn-copy" id="copyBtn">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                複製
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>複製</span>
             </button>
         </div>
-    </div>
+    </aside>
 
-    <!-- 右側預覽畫布 -->
-    <div class="preview" id="previewArea">
-        <div class="preview-grid-bg"></div>
+    <!-- 右側預覽舞台 -->
+    <main class="preview" id="previewArea" aria-label="即時預覽畫布">
+        <div class="preview-grid-bg" aria-hidden="true"></div>
 
-        <!-- 畫布上方控制工具 -->
+        <!-- 畫布上方 Studio 狀態工具列 -->
         <div class="preview-toolbar">
             <button type="button" class="toolbar-btn active" id="gridToggle" aria-pressed="true">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line></svg>
-                輔助網格
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="6" cy="6" r="1.5" fill="currentColor"/><circle cx="12" cy="6" r="1.5" fill="currentColor"/><circle cx="18" cy="6" r="1.5" fill="currentColor"/><circle cx="6" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="18" cy="12" r="1.5" fill="currentColor"/><circle cx="6" cy="18" r="1.5" fill="currentColor"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/><circle cx="18" cy="18" r="1.5" fill="currentColor"/></svg>
+                <span>點陣格線</span>
             </button>
-            <span class="toolbar-divider"></span>
-            <span class="toolbar-badge">
-                <span class="pulse-dot"></span>
-                即時預覽
+            <span class="toolbar-divider" aria-hidden="true"></span>
+            <span class="toolbar-metric" id="exportDimBadge" title="實際匯出 PNG 像素尺寸 (3x)">1200 × 1356 px</span>
+            <span class="toolbar-divider" aria-hidden="true"></span>
+            <span class="toolbar-status is-ok" id="contrastBadge">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="contrastBadgeText">對比良好</span>
             </span>
+            <span class="toolbar-divider" aria-hidden="true"></span>
+            <button type="button" class="toolbar-btn" id="expandPreviewBtn" aria-label="放大預覽以便掃描測試" title="放大預覽">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            </button>
         </div>
 
         <div class="qr-error" id="qrError" role="alert"></div>
         <div class="canvas-container">
-            <canvas id="mainCanvas" aria-label="QR Code 海報預覽"></canvas>
+            <canvas id="mainCanvas" aria-label="QR Code 海報預覽，點擊可放大檢視" tabindex="0" role="button"></canvas>
+            <button type="button" class="mobile-expand-chip" id="mobileExpandBtn" aria-label="放大預覽以便試掃">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                <span>放大試掃</span>
+            </button>
+        </div>
+    </main>
+</div>
+
+<!-- 全螢幕放大試掃燈箱 (支援原生 closedby="any" 與 Safari 降級點擊背景關閉) -->
+<dialog id="previewDialog" class="preview-dialog" closedby="any" aria-labelledby="previewDialogTitle">
+    <div class="dialog-shell">
+        <div class="dialog-header">
+            <div>
+                <h2 id="previewDialogTitle">放大預覽</h2>
+                <p class="dialog-meta" id="dialogMeta">可直接以另一支手機對準螢幕試掃</p>
+            </div>
+            <form method="dialog">
+                <button type="submit" class="dialog-close-btn" aria-label="關閉預覽">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </form>
+        </div>
+        <div class="dialog-body">
+            <canvas id="dialogCanvas" aria-label="放大版 QR Code 海報"></canvas>
         </div>
     </div>
-</div>
+</dialog>
 
 <script type="module" src="/src/main.ts"></script>
 </body>

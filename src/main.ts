@@ -1,18 +1,37 @@
 import './styles.css';
-import { $, type AppState, type LogoMode, readForm, writeForm, saveState, loadState } from './state';
+import { $, type AppState, type LogoMode, readForm, writeForm, saveState, loadState, clearState } from './state';
 import { presets, DEFAULT_PRESET } from './presets';
 import { encodeQr } from './qr';
-import { defaultLogoUrl, getLogo, loadCustomLogo, loadDefaultLogo } from './logo';
+import { headerLogoUrl, getLogo, loadCustomLogo, loadDefaultLogo } from './logo';
 import { drawPoster } from './renderer';
-import { checkQrColors } from './contrast';
-import { copyPng, downloadPng, canShareFiles, prepareShareFile, sharePng } from './export';
+import { getContrastReport } from './contrast';
+import { EXPORT_SCALE, copyPng, downloadPng, canShareFiles, prepareShareFile, sharePng } from './export';
 import { showToast } from './ui/toast';
 import { colorPickers, syncColorPickers } from './ui/colorPicker';
+import { initTheme } from './ui/theme';
 
 let logoMode: LogoMode = 'default';
 let activePreset: string | null = DEFAULT_PRESET;
+let initialDefaults: AppState;
+
+const SLIDER_IDS = ['qrSlider', 'fontSlider', 'gapSlider', 'logoSlider', 'logoRadiusSlider', 'logoZoomSlider'] as const;
 
 const currentState = (): AppState => readForm(logoMode, activePreset);
+
+/** 更新滑桿進度條百分比 (供 WebKit 線性漸層軌道使用) */
+function syncSliderProgress(slider: HTMLInputElement): void {
+  const min = Number(slider.min);
+  const max = Number(slider.max);
+  const val = Number(slider.value);
+  const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+  slider.style.setProperty('--progress', `${pct}%`);
+}
+
+function syncAllSliders(): void {
+  for (const id of SLIDER_IDS) {
+    syncSliderProgress($<HTMLInputElement>(id));
+  }
+}
 
 // --- 繪製預覽 (同步執行：LOGO 與字型都已事先載入並快取) ---
 function render(): void {
@@ -24,11 +43,28 @@ function render(): void {
   $('logoVal').textContent = `${Math.round(s.logoScale * 100)}%`;
   $('logoRadiusVal').textContent = String(s.logoRadius);
   $('logoZoomVal').textContent = `${s.logoZoom.toFixed(2)}x`;
+  syncAllSliders();
 
-  const warning = checkQrColors(s.qrDark, s.qrLight);
+  // 對比度檢查：同步左側警告、反色一鍵對調按鈕、手機分頁提醒點與預覽工具列狀態
+  const report = getContrastReport(s.qrDark, s.qrLight);
   const warningBox = $('contrastWarning');
-  warningBox.textContent = warning ?? '';
-  warningBox.classList.toggle('show', warning !== null);
+  $('contrastWarningText').textContent = report.warning ?? '';
+  warningBox.classList.toggle('show', report.warning !== null);
+  $('swapQrColorsBtn').hidden = !report.inverted;
+  $('styleWarnDot').hidden = report.warning === null;
+
+  const badge = $('contrastBadge');
+  badge.classList.remove('is-ok', 'is-warn', 'is-error');
+  if (report.inverted) {
+    badge.classList.add('is-error');
+    $('contrastBadgeText').textContent = '反色警告';
+  } else if (report.warning) {
+    badge.classList.add('is-warn');
+    $('contrastBadgeText').textContent = `對比 ${report.ratio.toFixed(1)}:1`;
+  } else {
+    badge.classList.add('is-ok');
+    $('contrastBadgeText').textContent = `${report.ratio.toFixed(1)}:1 可掃描`;
+  }
 
   const qr = encodeQr(s.url);
   const preview = $('previewArea');
@@ -36,11 +72,17 @@ function render(): void {
   $<HTMLButtonElement>('downloadBtn').disabled = !qr.ok;
   $<HTMLButtonElement>('copyBtn').disabled = !qr.ok;
   $<HTMLButtonElement>('shareBtn').disabled = !qr.ok;
+  $<HTMLButtonElement>('expandPreviewBtn').disabled = !qr.ok;
   $('clearUrlBtn').hidden = !s.url;
+
   if (!qr.ok) {
     $('qrError').textContent = qr.reason;
+    $('exportDimBadge').textContent = '—';
   } else {
     posterSize = drawPoster($<HTMLCanvasElement>('mainCanvas'), s, qr, getLogo(s.logoMode), window.devicePixelRatio || 1);
+    const outW = Math.round(posterSize.width * EXPORT_SCALE);
+    const outH = Math.round(posterSize.height * EXPORT_SCALE);
+    $('exportDimBadge').textContent = `${outW} × ${outH} px`;
     fitCanvas();
     if (canShareFiles()) debouncedPrepareShare();
   }
@@ -108,7 +150,7 @@ function markActivePreset(): void {
   });
 }
 
-function applyPreset(key: string): void {
+function applyPreset(key: string, silent = false): void {
   const p = presets[key];
   if (!p) return;
   activePreset = key;
@@ -119,7 +161,7 @@ function applyPreset(key: string): void {
   syncColorPickers();
   markActivePreset();
   render();
-  showToast(`已套用「${p.name}」配色`);
+  if (!silent) showToast(`已套用「${p.name}」配色`);
 }
 
 // --- LOGO 模式 ---
@@ -137,10 +179,64 @@ function setLogoMode(mode: LogoMode): void {
   render();
 }
 
+// --- 放大預覽燈箱 (<dialog closedby="any"> + Safari 降級) ---
+function openPreviewDialog(): void {
+  const s = currentState();
+  const qr = encodeQr(s.url);
+  if (!qr.ok) return;
+
+  const dialog = $<HTMLDialogElement>('previewDialog');
+  const dialogCanvas = $<HTMLCanvasElement>('dialogCanvas');
+  const size = drawPoster(dialogCanvas, s, qr, getLogo(s.logoMode), Math.max(2, window.devicePixelRatio || 1));
+  const outW = Math.round(size.width * EXPORT_SCALE);
+  const outH = Math.round(size.height * EXPORT_SCALE);
+  $('dialogMeta').textContent = `匯出解析度 ${outW} × ${outH} px · 可直接對準螢幕試掃`;
+  dialog.showModal();
+}
+
+function setupDialogLightDismiss(): void {
+  const dialog = $<HTMLDialogElement>('previewDialog');
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    dialog.addEventListener('click', (event) => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      const inside =
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width;
+      if (!inside) dialog.close();
+    });
+  }
+}
+
+function resetAll(): void {
+  clearState();
+  writeForm(initialDefaults);
+  activePreset = DEFAULT_PRESET;
+  syncColorPickers();
+  markActivePreset();
+  setLogoMode('default');
+  showToast('已重設為預設值');
+}
+
 function bindEvents(): void {
-  // 文字與滑桿：輸入時延遲重繪
-  for (const id of ['urlInput', 'descInput', 'qrSlider', 'fontSlider', 'gapSlider', 'logoSlider', 'logoRadiusSlider', 'logoZoomSlider']) {
+  // 主題切換與重設
+  initTheme($<HTMLButtonElement>('themeToggle'));
+  $('resetBtn').addEventListener('click', resetAll);
+
+  // 文字輸入：延遲重繪
+  for (const id of ['urlInput', 'descInput']) {
     $(id).addEventListener('input', debouncedRender);
+  }
+
+  // 滑桿：即時更新進度條與數值，延遲重繪畫布
+  for (const id of SLIDER_IDS) {
+    const slider = $<HTMLInputElement>(id);
+    slider.addEventListener('input', () => {
+      syncSliderProgress(slider);
+      debouncedRender();
+    });
   }
 
   // 手動調色會取消預設配色的選取狀態
@@ -153,8 +249,29 @@ function bindEvents(): void {
     });
   }
 
+  // 反色警告時一鍵對調前景／背景色
+  $('swapQrColorsBtn').addEventListener('click', () => {
+    const darkInput = $<HTMLInputElement>('qrColorDark');
+    const lightInput = $<HTMLInputElement>('qrColorLight');
+    [darkInput.value, lightInput.value] = [lightInput.value, darkInput.value];
+    activePreset = null;
+    syncColorPickers();
+    markActivePreset();
+    render();
+    showToast('已對調條碼前景與背景色');
+  });
+
   document.querySelectorAll<HTMLElement>('.logo-mode-btn').forEach((btn) => {
     btn.addEventListener('click', () => setLogoMode(btn.dataset.mode as LogoMode));
+  });
+
+  // 上傳區拖曳高亮與檔案讀取
+  const dropzone = $('uploadDropzone');
+  ['dragenter', 'dragover'].forEach((evt) => {
+    dropzone.addEventListener(evt, () => dropzone.classList.add('is-dragover'));
+  });
+  ['dragleave', 'drop'].forEach((evt) => {
+    dropzone.addEventListener(evt, () => dropzone.classList.remove('is-dragover'));
   });
 
   $<HTMLInputElement>('logoInput').addEventListener('change', async (e) => {
@@ -203,7 +320,19 @@ function bindEvents(): void {
     $('gridToggle').setAttribute('aria-pressed', String(!hidden));
   });
 
-  // 設定分頁
+  // 放大試掃燈箱
+  setupDialogLightDismiss();
+  $('expandPreviewBtn').addEventListener('click', openPreviewDialog);
+  $('mobileExpandBtn').addEventListener('click', openPreviewDialog);
+  $('mainCanvas').addEventListener('click', openPreviewDialog);
+  $('mainCanvas').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openPreviewDialog();
+    }
+  });
+
+  // 設定分頁 (手機版)
   const tabs = document.querySelectorAll<HTMLButtonElement>('.tab-btn');
   tabs.forEach((tab) => {
     tab.addEventListener('click', () => {
@@ -214,6 +343,19 @@ function bindEvents(): void {
       });
     });
   });
+
+  // 手機輸入文字時隱藏底部操作列，保留更多編輯視野
+  const textFields = [$('urlInput'), $('descInput')];
+  for (const field of textFields) {
+    field.addEventListener('focus', () => document.body.classList.add('keyboard-open'));
+    field.addEventListener('blur', () => {
+      window.setTimeout(() => {
+        if (!textFields.includes(document.activeElement as HTMLElement)) {
+          document.body.classList.remove('keyboard-open');
+        }
+      }, 120);
+    });
+  }
 
   // 網址欄：貼上與清除
   const urlInput = $<HTMLInputElement>('urlInput');
@@ -263,16 +405,15 @@ function bindEvents(): void {
 }
 
 async function init(): Promise<void> {
-  $<HTMLImageElement>('headerLogo').src = defaultLogoUrl;
+  $<HTMLImageElement>('headerLogo').src = headerLogoUrl;
   buildPresetCards();
+  initialDefaults = readForm('default', DEFAULT_PRESET);
 
   // 還原上次設定；欄位初始值當作預設值
   const saved = loadState();
   if (saved) {
-    const defaults = readForm('default', DEFAULT_PRESET);
-    // 舊版預設網址是 google.com；沒改過的人改用新的預設網址
-    if (saved.url === 'https://google.com') saved.url = defaults.url;
-    const merged = { ...defaults, ...saved };
+    if (saved.url === 'https://google.com') saved.url = initialDefaults.url;
+    const merged = { ...initialDefaults, ...saved };
     writeForm(merged);
     logoMode = merged.logoMode === 'custom' ? 'default' : merged.logoMode; // 自訂圖片無法跨工作階段保存
     activePreset = merged.preset;

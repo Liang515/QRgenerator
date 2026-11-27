@@ -1,9 +1,9 @@
-// LOGO 載入與快取：載入一次就重複使用，render() 本身保持同步，避免舊的非同步結果蓋掉新畫面
+// LOGO 載入與快取：改用輕量 SVG 向量資產，打包內嵌 < 2 KB 且任意解析度皆銳利
 
-// 預設 LOGO 由 Vite 打包時內嵌成 data URL，file:// 開啟時也不會污染 canvas
-import defaultLogoUrl from './assets/logo-256.png';
+import headerLogoUrl from './assets/logo-mark.svg';
+import defaultLogoUrl from './assets/logo-badge.svg';
 
-export { defaultLogoUrl };
+export { headerLogoUrl, defaultLogoUrl };
 
 type LogoSource = HTMLImageElement | ImageBitmap;
 
