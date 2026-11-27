@@ -2,7 +2,7 @@
 
 ## 目前狀態 (Current Status)
 
-2026-11-27：UI 改版完成（尚未 commit）。改版前的 Gemini 版已存成 commit `5eef30b`，可用 `git diff 5eef30b` 看本次全部改動。
+2026-11-27：UI 改版完成，已 commit（`ef3ff30`）並推上 main，Vercel 自動部署成功（https://q-rgenerator-psi.vercel.app 已確認是新版）。改版前的 Gemini 版已存成 commit `5eef30b`，可用 `git diff 5eef30b` 看本次全部改動。
 設計提案畫布：https://claude.ai/artifact/YUJpZqRD6AL8ZHhZrhGzWj（使用者選了：電腦版 A、手機版 B）
 
 ### 已完成與已驗證
@@ -35,10 +35,9 @@
 
 ## 待辦下一步 (Next Steps)
 
-1. 使用者在實機確認後再 commit（尚未 commit）；之後部署到 Vercel。
-2. 實機 iOS Safari／主畫面模式測試：
+1. 實機 iOS Safari／主畫面模式測試：
    - 第 2 步預覽固定在頂部時的位置（`--topbar-h`）
    - 鍵盤彈出時的畫面
    - 分享按鈕
-3. PWA 圖示與 favicon（`public/icons/*`、`src/assets/logo-mark.svg`）仍是藍色漸層，可考慮改成墨黑版，與新介面一致。
-4. 專案目前沒有 linter／formatter，需要的話可加 Biome。
+2. PWA 圖示與 favicon（`public/icons/*`、`src/assets/logo-mark.svg`）仍是藍色漸層，可考慮改成墨黑版，與新介面一致。
+3. 專案目前沒有 linter／formatter，需要的話可加 Biome。
