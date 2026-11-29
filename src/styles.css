@@ -648,17 +648,32 @@ input[type="range"] { width: 100%; accent-color: var(--primary); }
 
     /* 區塊 */
     .sec { padding: 8px 16px 20px; border-bottom: none; gap: 14px; }
-    .sec-content { order: 1; gap: 18px; padding-top: 12px; }
+    .sec-content { order: 1; gap: 14px; padding-top: 4px; padding-bottom: 12px; }
+    .sec-content .step-heading { font-size: 22px; }
     .sec-content .field > label { font-size: 13px; font-weight: 600; color: var(--text); }
     .input-with-actions { height: 56px; border-radius: 14px; border-width: 2px; border-color: var(--primary); padding: 0 8px 0 16px; }
     .input-with-actions input { font-size: 17px; }
     .mini-btn { height: 40px; min-width: 40px; border-radius: 10px; font-size: 14px; }
     textarea { font-size: 16px; border-radius: 12px; padding: 12px 14px; }
-    .chip { height: 36px; font-size: 13px; }
-    .sec-content .text-btn { margin-top: -4px; }
+    .chip { flex: none; height: 36px; font-size: 13px; white-space: nowrap; }
+    /* 快捷文字排成一列左右滑動，延伸到畫面兩側，省下高度讓預覽在第一頁完整露出 */
+    .desc-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin: 2px -16px 0;
+        padding: 0 16px;
+        scroll-padding-inline: 16px;
+        scrollbar-width: none;
+        overscroll-behavior-x: contain;
+    }
+    .desc-chips::-webkit-scrollbar { display: none; }
+    .sec-content .text-btn { margin-top: -2px; align-self: flex-start; }
+    /* 海報文字通常只有一行，先給一行高，需要時可往下拉 */
+    .sec-content textarea { height: 50px; min-height: 50px; padding: 12px 14px; }
 
     /* 預覽：第 1 步在輸入框下方 (小)，第 2 步固定在頂列下方，第 3 步放大填滿 */
     .stage { order: 2; height: clamp(220px, 32dvh, 300px); flex: none; margin: 0 16px; border-radius: 16px; overflow: hidden; }
+    .app[data-step="1"] .stage { flex: 1 0 auto; height: auto; min-height: 180px; max-height: 420px; margin-bottom: 16px; }
     .app[data-step="2"] .stage { order: 1; position: sticky; top: calc(var(--topbar-h) + var(--safe-top)); z-index: 20; margin: 0; border-radius: 0; }
     .app[data-step="3"] .stage { order: 1; flex: 1; height: auto; min-height: 360px; margin: 0; border-radius: 0; }
     .canvas-container { padding: 16px 16px 52px; }
