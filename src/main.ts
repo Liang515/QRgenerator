@@ -1,4 +1,5 @@
 import './styles.css';
+import { readClipboardText } from './clipboard';
 import { getContrastReport } from './contrast';
 import { canShareFiles, copyPng, downloadPng, EXPORT_SCALE, prepareShareFile, sharePng } from './export';
 import { getCustomLogoColor, getLogo, hasCustomLogo, loadCustomLogo } from './logo';
@@ -419,11 +420,11 @@ function bindEvents(): void {
 
   // 網址欄：貼上與清除
   const urlInput = $<HTMLInputElement>('urlInput');
-  if (navigator.clipboard?.readText) {
+  if (navigator.clipboard) {
     $('pasteBtn').hidden = false;
     $('pasteBtn').addEventListener('click', async () => {
       try {
-        const text = (await navigator.clipboard.readText()).trim();
+        const text = (await readClipboardText()).trim();
         if (!text) return showToast('剪貼簿是空的', true);
         urlInput.value = text;
         render();
